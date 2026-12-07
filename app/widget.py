@@ -205,7 +205,8 @@ class Widget(object):
             try:
                 with os.fdopen(fd, "w", encoding="utf-8") as f:
                     f.write(self._service_text(name))
-                os.chmod(temporary, 0o644)
+                # readable by all, as D-Bus service files are; they hold no secrets
+                os.chmod(temporary, 0o644)  # NOSONAR
                 os.replace(temporary, self._service_path(name))
             except BaseException:
                 os.unlink(temporary)
