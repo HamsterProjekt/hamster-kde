@@ -36,3 +36,12 @@ Report problems in other projects to them:
 - [hamster](https://github.com/HamsterProjekt/hamster), for the Hamster
   service, its D-Bus interface and the Markdown backend
 - the libraries that hamster-kde uses, such as Qt, Kirigami and KDE Plasma
+
+## How the code is checked
+
+Every pull request and every push to `main` is checked by SonarQube Cloud,
+by CodeQL (GitHub code scanning, extended queries) and by OpenSSF Scorecard.
+Dependabot reports vulnerable dependencies and opens pull requests to update
+them. Secret scanning watches for credentials, and push protection refuses
+pushes that contain one. The current results are in the README's
+[Security](README.md#security) section.

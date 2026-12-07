@@ -8,6 +8,8 @@
 [![Security Rating](https://sonarcloud.io/api/project_badges/measure?project=HamsterProjekt_hamster-kde&metric=security_rating)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
 [![Reliability Rating](https://sonarcloud.io/api/project_badges/measure?project=HamsterProjekt_hamster-kde&metric=reliability_rating)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
 [![Maintainability Rating](https://sonarcloud.io/api/project_badges/measure?project=HamsterProjekt_hamster-kde&metric=sqale_rating)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
+[![CodeQL](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/github-code-scanning/codeql/badge.svg)](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/github-code-scanning/codeql)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/HamsterProjekt/hamster-kde/badge)](https://scorecard.dev/viewer/?uri=github.com/HamsterProjekt/hamster-kde)
 
 A port of the [Project Hamster](https://github.com/projecthamster/hamster)
 time tracker to KDE Plasma, with a backend that stores everything in
@@ -33,6 +35,61 @@ Hamster's data model, D-Bus methods and way of entering activities are
 unchanged. The D-Bus names are HamsterProjekt's own
 (`io.github.HamsterProjekt.Hamster` instead of upstream's
 `org.gnome.Hamster`), so upstream Hamster can stay installed next to it.
+
+## Screenshots
+
+With sample data and the Breeze colours. The panel widget's popup:
+
+![The panel widget: the current activity, an entry field, today's activities with edit and continue buttons, and the time per category](docs/screenshots/widget.png)
+
+The overview, here a week with the totals per activity, category and tag,
+and the window for editing an activity:
+
+![The overview window: a week of activities with tags and descriptions, and bars for the time per activity, category and tag](docs/screenshots/overview.png)
+
+![Editing an activity: a timeline of the day, the command line, and fields for the description, start, end, activity, category and tags](docs/screenshots/edit.png)
+
+## Security
+
+Please report vulnerabilities privately, as [SECURITY.md](SECURITY.md) says,
+not in public issues.
+
+These checks run on every pull request and on `main`; the badges at the
+top show their current state.
+
+| Check | What it looks at | Results |
+|---|---|---|
+| [SonarQube Cloud](https://sonarcloud.io/summary/overall?id=HamsterProjekt_hamster-kde) | bugs, vulnerabilities, security hotspots, coverage, duplication | public |
+| CodeQL, GitHub code scanning (extended queries) | Python, JavaScript, GitHub Actions workflows | [code scanning](https://github.com/HamsterProjekt/hamster-kde/security/code-scanning) (maintainers) |
+| [OpenSSF Scorecard](https://scorecard.dev/viewer/?uri=github.com/HamsterProjekt/hamster-kde) | how the repository is run: branch protection, pinned actions, token permissions, reviews | public; findings also in code scanning |
+| Dependabot | known vulnerabilities in dependencies, and update pull requests for them | [Dependabot alerts](https://github.com/HamsterProjekt/hamster-kde/security/dependabot) (maintainers) |
+| Secret scanning, with push protection | credentials committed by mistake; pushes that contain one are refused | maintainers |
+| DCO | a `Signed-off-by:` line on every commit | each pull request |
+
+Every action in the workflows is pinned to a commit, and the workflows get a
+read-only token unless a job needs more.
+
+### Scan results, 7 December 2026
+
+SonarQube Cloud, whole code base:
+
+| Quality gate | Lines | Bugs | Vulnerabilities | Hotspots | Code smells | Coverage | Duplication |
+|---|---|---|---|---|---|---|---|
+| Failed¹ | 3,827 | 1 | 1 | 0 | 0 | 95.1 % | 0.0 % |
+
+¹ The new code has more vulnerability severity points (15) than the
+gate allows (9).
+
+Open findings of all scanners. Dependabot and secret scanning have none.
+
+| Scanner | Severity | Where | What |
+|---|---|---|---|
+| SonarQube Cloud, CodeQL | major / high | `app/widget.py:208` | a file made readable by others with `chmod`: check that it is safe |
+| CodeQL | high | `tests/test_assistants.py:123` | the same, in a test |
+| SonarQube Cloud | major (bug) | `app/report_template.html` | a table without `<th>` headers |
+| CodeQL | medium | `.github/workflows/sonarcloud.yml` | no `permissions:` for the token. Fixed: read-only |
+
+These are a snapshot; the badges and the linked pages are current.
 
 ## How it fits together
 
