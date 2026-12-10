@@ -39,23 +39,29 @@ Every merge to `main` publishes new ones, and
    [Flatpak](#moving-from-the-flatpak): their files in `~/.local/share`
    would hide those of the package.
 
-2. Add the repository and its signing key, once:
+2. Add the repository and its signing key, once, with the package
+   `hamsterprojekt-keyring`:
 
    ```bash
-   sudo install -d /etc/apt/keyrings
+   wget https://hamsterprojekt.github.io/apt/hamsterprojekt-keyring.deb
    ```
 
    ```bash
-   sudo curl -fsSLo /etc/apt/keyrings/hamsterprojekt.asc https://hamsterprojekt.github.io/apt/hamsterprojekt.asc
-   ```
-
-   ```bash
-   sudo curl -fsSLo /etc/apt/sources.list.d/hamsterprojekt.sources https://hamsterprojekt.github.io/apt/hamsterprojekt.sources
+   sudo apt install ./hamsterprojekt-keyring.deb
    ```
 
    ```bash
    sudo apt update
    ```
+
+   It installs the key as
+   `/usr/share/keyrings/hamsterprojekt-archive-keyring.gpg` and the apt
+   source as `/etc/apt/sources.list.d/hamsterprojekt.sources`, and apt
+   keeps both up to date. Its fingerprint is
+   `62EECC7973C692CD64C93460A0DD7E899F48E897`; check it with
+   `gpg --show-keys /usr/share/keyrings/hamsterprojekt-archive-keyring.gpg`.
+   The [install guide](https://hamsterprojekt.github.io/install.html#repository)
+   also shows how to set it up by hand.
 
 3. Install:
 
@@ -85,8 +91,8 @@ The widget also works with `hamsterprojekt` in place of
 SQLite.
 
 To uninstall: `sudo apt remove hamsterprojekt-plasma-widget hamsterprojekt-kde hamsterprojekt-service`;
-your Markdown files stay. To stop using the repository, also remove the two
-files of step 2.
+your Markdown files stay. To stop using the repository, also
+`sudo apt remove hamsterprojekt-keyring`.
 
 To build the packages yourself, see the [README](README.md#debian-package).
 

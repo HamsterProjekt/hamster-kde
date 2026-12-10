@@ -206,9 +206,8 @@ source checkouts, updating, uninstalling, and what to check when something
 does not work. In short, from HamsterProjekt's apt repository, which
 `apt upgrade` keeps up to date:
 
-    sudo install -d /etc/apt/keyrings
-    sudo curl -fsSLo /etc/apt/keyrings/hamsterprojekt.asc https://hamsterprojekt.github.io/apt/hamsterprojekt.asc
-    sudo curl -fsSLo /etc/apt/sources.list.d/hamsterprojekt.sources https://hamsterprojekt.github.io/apt/hamsterprojekt.sources
+    wget https://hamsterprojekt.github.io/apt/hamsterprojekt-keyring.deb
+    sudo apt install ./hamsterprojekt-keyring.deb
     sudo apt update && sudo apt install hamsterprojekt-kde hamsterprojekt-plasma-widget
 
 Or, with both repositories cloned:
