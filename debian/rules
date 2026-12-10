@@ -1,0 +1,37 @@
+#!/usr/bin/make -f
+# Nothing to build: the files are copied here and by
+# debian/hamsterprojekt-kde.{install,links}. debian/build.sh sets the
+# version.
+#
+# Two packages:
+#   hamsterprojekt-kde            the Qt windows and the D-Bus files that
+#                                 start the service with Markdown
+#   hamsterprojekt-plasma-widget  the Plasma panel widget
+# The link usr/lib/hamsterprojekt-kde/plasmoid points into the widget's
+# package; without it the tracking settings leave the widget out.
+
+kde = debian/hamsterprojekt-kde
+widget = debian/hamsterprojekt-plasma-widget
+
+%:
+	dh $@ --with python3
+
+override_dh_auto_build:
+override_dh_auto_test:
+	# the tests need a session bus and Plasma; CI runs them
+	# (.github/workflows/sonarcloud.yml)
+
+override_dh_auto_install:
+	install -d $(kde)/usr/lib/hamsterprojekt-kde
+	cp -r app/qml $(kde)/usr/lib/hamsterprojekt-kde/
+	install -m755 app/hamster-kde -t $(kde)/usr/lib/hamsterprojekt-kde
+	install -m644 app/assistants.py app/hamsterbus.py app/reports.py app/widget.py \
+		app/report_template.html -t $(kde)/usr/lib/hamsterprojekt-kde
+	install -D -m644 plasmoid/contents/icons/hamsterprojekt.svg \
+		$(kde)/usr/share/icons/hicolor/scalable/apps/io.github.HamsterProjekt.HamsterKDE.svg
+	install -d $(widget)/usr/share/plasma/plasmoids
+	cp -r plasmoid $(widget)/usr/share/plasma/plasmoids/io.github.HamsterProjekt.plasmoid
+	find debian/hamsterprojekt-* -name __pycache__ -prune -exec rm -rf {} +
+
+override_dh_python3:
+	dh_python3 -p hamsterprojekt-kde usr/lib/hamsterprojekt-kde

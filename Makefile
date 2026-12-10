@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Shortcuts for building, installing and testing hamster-kde. Each target
-# runs one of the scripts (install.sh, scripts/, flatpak/build.sh, tests/),
+# runs one of the scripts (install.sh, scripts/, debian/build.sh, tests/),
 # which stay the reference; `make help` lists them.
 #
 # Variables (give them on the command line, e.g. make install HAMSTER=~/src/hamster):
@@ -10,12 +10,11 @@
 
 HAMSTER ?= ../hamster
 OUT ?= /tmp/hamster-kde-tests
-FLATPAK_ID = io.github.HamsterProjekt.HamsterKDE
 
 .PHONY: help \
 	install install-markdown install-sqlite install-backend install-widget uninstall \
-	flatpak flatpak-local flatpak-bundle flatpak-widget flatpak-uninstall plasmoid \
-	test test-mock test-app test-all test-flatpak-layout \
+	deb deb-podman plasmoid \
+	test test-mock test-app test-all \
 	sign
 
 help:
@@ -28,22 +27,15 @@ help:
 	@echo "  make install-widget    only the Plasma widget (install or upgrade)"
 	@echo "  make uninstall         remove all of the above (your data is kept)"
 	@echo
-	@echo "Flatpak ($(FLATPAK_ID)), needs flatpak-builder:"
-	@echo "  make flatpak           build and install, with Hamster from GitHub (main)"
-	@echo "  make flatpak-local     build and install, with Hamster from HAMSTER"
-	@echo "  make flatpak-bundle    build, install and write hamster-kde.flatpak"
-	@echo "  make flatpak-widget    the Plasma widget, started from the Flatpak"
-	@echo "  make flatpak-uninstall remove the widget's link to the Flatpak, and the Flatpak"
-	@echo "                         (its data in ~/.var/app is kept)"
-	@echo
 	@echo "Packaging:"
+	@echo "  make deb               write dist/hamsterprojekt-kde_*.deb (needs debhelper, dh-python)"
+	@echo "  make deb-podman        the same, built in an Ubuntu 26.04 container"
 	@echo "  make plasmoid          write hamster-kde.plasmoid, the widget as one file"
 	@echo
 	@echo "Tests (headless, on private session buses; nothing of yours is touched):"
 	@echo "  make test              unit tests (Python, and lib.js if node is there)"
 	@echo "  make test-mock         the widget against a mock service (needs PyQt6, dbus-python)"
 	@echo "  make test-app          the windows, storage, sync and export against HAMSTER"
-	@echo "  make test-flatpak-layout  the install steps of the Flatpak manifest, without building"
 	@echo "  make test-all          all of the above; screenshots and logs in OUT"
 	@echo
 	@echo "Maintainers:"
@@ -71,23 +63,13 @@ install-widget:
 uninstall:
 	./install.sh --uninstall
 
-# --- Flatpak ---
+# --- packaging ---
 
-flatpak:
-	flatpak/build.sh
+deb:
+	debian/build.sh
 
-flatpak-local:
-	flatpak/build.sh "$(HAMSTER)"
-
-flatpak-bundle:
-	flatpak/build.sh --bundle
-
-flatpak-widget:
-	scripts/install-flatpak-widget.sh
-
-flatpak-uninstall:
-	scripts/install-flatpak-widget.sh --uninstall
-	flatpak uninstall --user -y $(FLATPAK_ID)
+deb-podman:
+	debian/build.sh --podman ubuntu:26.04
 
 plasmoid:
 	scripts/package-plasmoid.sh hamster-kde.plasmoid
@@ -110,10 +92,7 @@ test-app:
 	tests/run_sync_test.sh "$(HAMSTER)" "$(OUT)/sync"
 	tests/run_export_test.sh "$(HAMSTER)" "$(OUT)/export"
 
-test-flatpak-layout:
-	tests/run_flatpak_layout_test.sh "$(HAMSTER)" "$(OUT)/flatpak-layout"
-
-test-all: test test-mock test-app test-flatpak-layout
+test-all: test test-mock test-app
 
 # --- maintainers ---
 

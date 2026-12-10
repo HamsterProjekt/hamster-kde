@@ -1,0 +1,4 @@
+data/io.github.HamsterProjekt.hamster-kde.desktop usr/share/applications
+data/io.github.HamsterProjekt.HamsterKDE.metainfo.xml usr/share/metainfo
+debian/dbus/io.github.HamsterProjekt.Hamster.service usr/share/dbus-1/services
+debian/dbus/io.github.HamsterProjekt.Hamster.WindowServer.service usr/share/dbus-1/services

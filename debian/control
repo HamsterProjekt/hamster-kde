@@ -1,0 +1,58 @@
+Source: hamsterprojekt-kde
+Section: kde
+Priority: optional
+Maintainer: HamsterProjekt <hamsterprojekt@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               python3,
+Standards-Version: 4.7.0
+Homepage: https://github.com/HamsterProjekt/hamster-kde
+Vcs-Git: https://github.com/HamsterProjekt/hamster-kde.git
+Vcs-Browser: https://github.com/HamsterProjekt/hamster-kde
+Rules-Requires-Root: no
+
+Package: hamsterprojekt-kde
+Architecture: all
+Depends: ${misc:Depends},
+         ${python3:Depends},
+         hamsterprojekt-service,
+         python3-gi,
+         gir1.2-glib-2.0,
+         python3-pyqt6,
+         python3-pyqt6.qtqml,
+         python3-pyqt6.qtquick,
+         qml6-module-org-kde-kirigami,
+         qml6-module-qtquick-controls,
+         qml6-module-qtquick-dialogs,
+         qml6-module-qtquick-layouts,
+Recommends: hamsterprojekt-plasma-widget,
+            qml6-module-org-kde-desktop,
+Conflicts: hamsterprojekt
+Description: Hamster time tracker for KDE Plasma
+ HamsterProjekt is a revival of the Hamster time tracker. This package has
+ its Qt Quick / Kirigami windows: the overview, adding and editing
+ activities, the tracking settings and reports. The Plasma panel widget is
+ in hamsterprojekt-plasma-widget.
+ .
+ It starts the Hamster service of hamsterprojekt-service with the Markdown
+ storage: the facts are kept in plain Markdown files, which can be kept in
+ a synchronised folder.
+ .
+ It cannot be installed together with hamsterprojekt, which starts the same
+ service with the GTK windows.
+
+Package: hamsterprojekt-plasma-widget
+Architecture: all
+Depends: ${misc:Depends},
+         hamsterprojekt-kde (= ${binary:Version}) | hamsterprojekt,
+         plasma-workspace (>= 4:6.0),
+         qml6-module-org-kde-kcmutils,
+         qml6-module-org-kde-kirigami,
+Description: Hamster time tracker for KDE Plasma - panel widget
+ HamsterProjekt is a revival of the Hamster time tracker. This package has
+ its Plasma 6 panel widget, "HamsterProjekt Time Tracker": it shows what
+ you are tracking, and starts and stops tracking from the panel.
+ .
+ The widget talks to the Hamster service over D-Bus, and opens the windows
+ of hamsterprojekt-kde (Markdown storage) or of hamsterprojekt (GTK
+ windows, SQLite storage), whichever is installed.
