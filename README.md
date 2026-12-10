@@ -1,7 +1,7 @@
 # Hamster for KDE Plasma
 
 [![SonarQube Cloud](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/sonarcloud.yml/badge.svg?branch=main)](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/sonarcloud.yml?query=branch%3Amain)
-[![Flatpak](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/flatpak.yml/badge.svg?branch=main)](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/flatpak.yml?query=branch%3Amain)
+[![Debian package](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/deb.yml/badge.svg?branch=main)](https://github.com/HamsterProjekt/hamster-kde/actions/workflows/deb.yml?query=branch%3Amain)
 [![Quality gate status](https://sonarcloud.io/api/project_badges/measure?project=HamsterProjekt_hamster-kde&metric=alert_status)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
 [![AI Code Assurance](https://sonarcloud.io/api/project_badges/ai_code_assurance?project=HamsterProjekt_hamster-kde)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
 [![Coverage](https://sonarcloud.io/api/project_badges/measure?project=HamsterProjekt_hamster-kde&metric=coverage)](https://sonarcloud.io/summary/new_code?id=HamsterProjekt_hamster-kde)
@@ -201,16 +201,24 @@ distribution package can stay installed: it provides upstream's
 
 ## Quick install
 
-[INSTALL.md](INSTALL.md) has the full instructions: the packages to install,
-the steps, updating, uninstalling, the Flatpak, and what to check when
-something does not work. In short, with both repositories cloned:
+[INSTALL.md](INSTALL.md) has the full instructions: the apt repository, the
+source checkouts, updating, uninstalling, and what to check when something
+does not work. In short, from HamsterProjekt's apt repository, which
+`apt upgrade` keeps up to date:
+
+    sudo install -d /etc/apt/keyrings
+    sudo curl -fsSLo /etc/apt/keyrings/hamsterprojekt.asc https://hamsterprojekt.github.io/apt/hamsterprojekt.asc
+    sudo curl -fsSLo /etc/apt/sources.list.d/hamsterprojekt.sources https://hamsterprojekt.github.io/apt/hamsterprojekt.sources
+    sudo apt update && sudo apt install hamsterprojekt-kde hamsterprojekt-plasma-widget
+
+Or, with both repositories cloned:
 
     ./install.sh ~/projects/hamster            # widget + Markdown backend, for your user
     ./install.sh --sqlite ~/projects/hamster   # the same, with Hamster's SQLite database
     ./install.sh --uninstall
 
-`make help` lists the same, and the Flatpak builds and the tests, as `make`
-targets: `make install`, `make install-sqlite`, `make flatpak-local`,
+`make help` lists the same, and the package build and the tests, as `make`
+targets: `make install`, `make install-sqlite`, `make deb`,
 `make test-all`, and so on. They run the scripts below; `HAMSTER=PATH` gives
 another Hamster checkout than `../hamster`.
 
@@ -283,79 +291,50 @@ settings on the clipboard.
 A connected assistant can add, change and delete your activities,
 categories and tracked time, through Hamster's MCP server (`hamster-mcp`,
 see HamsterProjekt/hamster). It is started by the assistant: as
-`flatpak run --command=hamster-mcp io.github.HamsterProjekt.HamsterKDE`
-with the Flatpak, or from the Hamster checkout that `install.sh` set up.
+`/usr/bin/hamster-mcp` with the Debian package, or from the Hamster
+checkout that `install.sh` set up.
 Both need a Hamster that has the MCP server; otherwise the settings say so.
 
-## Flatpak
+## Debian package
 
-`flatpak/` has what is needed to build the windows and the Hamster service
-with the Markdown storage as one Flatpak, `io.github.HamsterProjekt.HamsterKDE`:
+`debian/` builds two Debian packages, `hamsterprojekt-kde` (the windows)
+and `hamsterprojekt-plasma-widget` (the widget):
 
-    flatpak/build.sh                      # builds, and installs for your user
-    flatpak/build.sh ../hamster           # the same, with a local Hamster checkout
-    flatpak/build.sh --bundle             # also writes hamster-kde.flatpak
-    flatpak run io.github.HamsterProjekt.HamsterKDE
+    debian/build.sh                         # writes them to dist/
+    debian/build.sh --podman ubuntu:26.04   # the same, in a container
+    sudo apt install ./dist/hamsterprojekt-kde_*.deb ./dist/hamsterprojekt-plasma-widget_*.deb
 
-It needs `flatpak-builder` (`sudo apt install flatpak-builder`). The Hamster
-service comes from the `main` branch of
-[HamsterProjekt/hamster](https://github.com/HamsterProjekt/hamster), unless a
-local checkout is given. The first build downloads the KDE SDK and the PyQt
-base application, about 2 GB.
+It needs `dpkg-dev`, `debhelper` and `dh-python`, or podman with
+`--podman`. The Hamster service is a package of its own,
+`hamsterprojekt-service`, built from
+[HamsterProjekt/hamster](https://github.com/HamsterProjekt/hamster); apt
+installs it from HamsterProjekt's apt repository, where all three are
+published.
 
-Every merge to `main` builds the Flatpak on GitHub
-(`.github/workflows/flatpak.yml`) and publishes it as a release; the latest is
-at <https://github.com/HamsterProjekt/hamster-kde/releases/latest/download/hamster-kde.flatpak>.
-A change to Hamster itself is picked up by the next build of this repository.
+What `hamsterprojekt-kde` installs:
 
-The same bundle is also published under the repository's
-[Packages](https://github.com/HamsterProjekt/hamster-kde/pkgs/container/hamster-kde-flatpak),
-as `ghcr.io/hamsterprojekt/hamster-kde-flatpak`, tagged `latest` and with each
-release's version. Fetch it with [oras](https://oras.land/):
+- the windows in `/usr/lib/hamsterprojekt-kde`, started as `hamster-kde`
+- the D-Bus service files that start the Hamster service with the Markdown
+  storage, and the windows, when the widget calls them
+- the desktop file, the AppStream metadata and the icon
 
-    oras pull ghcr.io/hamsterprojekt/hamster-kde-flatpak:latest
-    flatpak install --user hamster-kde.flatpak
+What `hamsterprojekt-plasma-widget` installs: the widget for all users, in
+`/usr/share/plasma/plasmoids/io.github.HamsterProjekt.plasmoid`. The
+tracking settings show it as installed by the distribution, and leave it
+out when the package is not installed. It needs `hamsterprojekt-kde` or
+`hamsterprojekt`; with the latter it opens the GTK windows.
 
+`hamsterprojekt-kde` conflicts with `hamsterprojekt`, HamsterProjekt's Hamster with the GTK
+windows, which starts the same service with SQLite. A user installation
+from the checkouts (`install.sh`) comes first, as its files in
+`~/.local/share` hide those of the package; run `./install.sh --uninstall`
+before using the package.
 
-The Plasma widget cannot be part of a Flatpak. The Flatpak carries a copy
-and installs it from Tracking Settings → "Panel widget" → **Install**. Each
-release also has it as `hamster-kde.plasmoid`, with
-`install-flatpak-widget.sh`, for doing the same from a terminal; download
-both into one folder and run:
-
-    sh install-flatpak-widget.sh
-    sh install-flatpak-widget.sh --uninstall
-
-In a clone, `scripts/install-flatpak-widget.sh` does the same with `plasmoid/`.
-
-This installs the widget and tells D-Bus to start Hamster from the Flatpak
-when the widget asks for it (a Flatpak can only offer names that begin with
-its own id for that, and the widget calls `io.github.HamsterProjekt.Hamster`). It takes the
-place of `scripts/install-backend.sh`; use one or the other. Without it, the
-Flatpak works on its own: the overview starts the service itself, and never
-lets D-Bus start another installation's (it warns when one already answers).
-
-Things to know:
-
-- The Flatpak keeps its files in
-  `~/.var/app/io.github.HamsterProjekt.HamsterKDE/data/hamster/markdown`, not in
-  `~/.local/share/hamster/markdown`. To go on with existing files, choose
-  their folder in the tracking settings; the setting is the Flatpak's own too.
-- It may read and write your home directory (`--filesystem=home`), so that
-  the files can be in any folder, and reports saved anywhere.
-- The manifest takes this repository from the checkout (`type: dir`) and
-  Hamster from GitHub (`type: git`, branch `main`). For Flathub, both have to
-  be `type: git` sources with a `commit`.
-- The id `io.github.HamsterProjekt.HamsterKDE` follows Flathub's rule for
-  projects hosted on GitHub. For Flathub, `flatpak/*.metainfo.xml` still
-  needs a developer, a home page and screenshots.
-- Before the rename to HamsterProjekt's names the Flatpak was
-  `org.projecthamster.HamsterKDE`; see "Upgrading from the old names" in
-  [INSTALL.md](INSTALL.md#upgrading-from-the-old-names).
-
-`tests/run_flatpak_layout_test.sh ~/projects/hamster /tmp/hamster-layout`
-runs the install steps of the manifest into a directory and starts Hamster
-from there. It does not build the Flatpak.
+Every merge to `main` builds the package on GitHub
+(`.github/workflows/deb.yml`), installs it on Ubuntu 26.04 with the
+service of HamsterProjekt/hamster's `main` branch, and publishes it as a
+release, which the apt repository at <https://hamsterprojekt.github.io/apt>
+takes in.
 
 ## Entering activities
 
@@ -390,7 +369,7 @@ To try the real widget in a window: `plasmawindowed io.github.HamsterProjekt.pla
 
 ## Bugs and questions
 
-Report problems with the widget, the windows or the Flatpak in this
+Report problems with the widget, the windows or the Debian package in this
 repository's [Issues](https://github.com/HamsterProjekt/hamster-kde/issues),
 and ask questions or share ideas in its
 [Discussions](https://github.com/HamsterProjekt/hamster-kde/discussions).

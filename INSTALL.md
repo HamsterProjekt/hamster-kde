@@ -4,11 +4,12 @@ There are three ways to install it. Pick one:
 
 | Way | What you get | Root needed |
 |---|---|---|
-| [From the source checkouts](#from-the-source-checkouts) (recommended) | Widget, windows and the Markdown backend, running from two git checkouts | Only for the packages |
-| [As a Flatpak](#as-a-flatpak) | Windows and Markdown backend in a sandbox, the widget next to it | Only for `flatpak-builder` |
+| [From the apt repository](#from-the-apt-repository) (recommended) | Widget, windows and the Markdown backend as Debian packages, which `apt upgrade` keeps up to date | Yes |
+| [From the source checkouts](#from-the-source-checkouts) | Widget, windows and the Markdown backend, running from two git checkouts, for your user only (under `~/.local/share`) | Only for the packages |
 | [The widget only](#the-widget-only) | The panel widget, on top of the HamsterProjekt Hamster installed system-wide (SQLite, GTK windows) | Yes |
 
-Everything is installed for your user only, under `~/.local/share`.
+Used the Flatpak, which is no longer built? See
+[Moving from the Flatpak](#moving-from-the-flatpak).
 
 Installed before the fork had its own names (`org.gnome.Hamster`,
 `org.projecthamster.*`)? See [Upgrading from the old names](#upgrading-from-the-old-names).
@@ -17,6 +18,77 @@ Installed before the fork had its own names (`org.gnome.Hamster`,
 third in Hamster's usual SQLite database. To have the Qt windows *and*
 SQLite, install from the source checkouts with `./install.sh --sqlite`; see
 [Using SQLite instead of Markdown](#using-sqlite-instead-of-markdown).
+
+## From the apt repository
+
+HamsterProjekt's apt repository has Hamster for KDE as three Debian
+packages:
+
+| Package | What it has |
+|---|---|
+| `hamsterprojekt-kde` | The Qt windows, and the D-Bus files that start the service with Markdown |
+| `hamsterprojekt-plasma-widget` | The Plasma panel widget |
+| `hamsterprojekt-service` | The Hamster service, from [hamster](https://github.com/HamsterProjekt/hamster) |
+
+Every merge to `main` publishes new ones, and
+`apt upgrade` installs them. They need Plasma 6: Kubuntu 25.04 or newer
+(they were tried on 26.04), KDE neon, or Debian 13 with Plasma.
+
+1. Stop a Hamster that is already running, and remove an installation
+   from the source checkouts (`./install.sh --uninstall`) or the
+   [Flatpak](#moving-from-the-flatpak): their files in `~/.local/share`
+   would hide those of the package.
+
+2. Add the repository and its signing key, once:
+
+   ```bash
+   sudo install -d /etc/apt/keyrings
+   ```
+
+   ```bash
+   sudo curl -fsSLo /etc/apt/keyrings/hamsterprojekt.asc https://hamsterprojekt.github.io/apt/hamsterprojekt.asc
+   ```
+
+   ```bash
+   sudo curl -fsSLo /etc/apt/sources.list.d/hamsterprojekt.sources https://hamsterprojekt.github.io/apt/hamsterprojekt.sources
+   ```
+
+   ```bash
+   sudo apt update
+   ```
+
+3. Install:
+
+   ```bash
+   sudo apt install hamsterprojekt-kde hamsterprojekt-plasma-widget
+   ```
+
+   apt brings `hamsterprojekt-service` along. Leave out
+   `hamsterprojekt-plasma-widget` if you do not want the panel widget.
+
+4. Add "HamsterProjekt Time Tracker" to a panel: right-click the panel and
+   choose "Add Widgets…". If it is not in the list yet, log out and in
+   again, or restart the Plasma shell (`systemctl --user restart
+   plasma-plasmashell`).
+
+The widget is installed for all users; D-Bus starts the Hamster service
+with the Markdown files in `~/.local/share/hamster/markdown` (or the folder
+chosen in the tracking settings) when the widget or the windows call it.
+For SQLite instead, see
+[Using SQLite instead of Markdown](#using-sqlite-instead-of-markdown).
+
+`hamsterprojekt-kde` and `hamsterprojekt` (HamsterProjekt's Hamster with the
+GTK windows) start the same service, so apt installs only one of them.
+
+The widget also works with `hamsterprojekt` in place of
+`hamsterprojekt-kde`: then it opens the GTK windows, and the service uses
+SQLite.
+
+To uninstall: `sudo apt remove hamsterprojekt-plasma-widget hamsterprojekt-kde hamsterprojekt-service`;
+your Markdown files stay. To stop using the repository, also remove the two
+files of step 2.
+
+To build the packages yourself, see the [README](README.md#debian-package).
 
 ## From the source checkouts
 
@@ -207,102 +279,45 @@ Under the hood the option only changes the `Exec` line of
 The folder setting under "Storage" in the tracking settings only applies to
 the Markdown files; with SQLite it has no effect.
 
-## As a Flatpak
+## Moving from the Flatpak
 
-The windows and the Hamster service with the Markdown storage as one
-Flatpak, `io.github.HamsterProjekt.HamsterKDE`. It is not on Flathub: every
-merge to `main` builds it on GitHub and publishes it as a release, or you
-build it yourself.
+The Flatpak `io.github.HamsterProjekt.HamsterKDE` is no longer built; the
+Debian package takes its place. To move:
 
-1. Install `flatpak`:
-
-   ```bash
-   sudo apt install flatpak
-   ```
-
-2. Get the Flatpak, in one of two ways.
-
-   **The latest release.** The runtime comes from Flathub with it. The
-   release also has the widget and its installer:
+1. Copy the Markdown files out of the Flatpak's folder (if you had chosen
+   another folder in the tracking settings, they are there, and you can
+   skip this):
 
    ```bash
-   mkdir -p ~/Downloads/hamster-kde && cd ~/Downloads/hamster-kde
+   mkdir -p ~/.local/share/hamster
    ```
 
    ```bash
-   for f in hamster-kde.flatpak hamster-kde.plasmoid install-flatpak-widget.sh; do wget -N "https://github.com/HamsterProjekt/hamster-kde/releases/latest/download/$f"; done
+   cp -a ~/.var/app/io.github.HamsterProjekt.HamsterKDE/data/hamster/markdown ~/.local/share/hamster/
+   ```
+
+2. Remove the widget and the D-Bus service files that the Flatpak
+   installed for your user; they start Hamster with `flatpak run`, and
+   would hide those of the package:
+
+   ```bash
+   rm -rf ~/.local/share/plasma/plasmoids/io.github.HamsterProjekt.plasmoid
    ```
 
    ```bash
-   flatpak install --user hamster-kde.flatpak
+   rm -f ~/.local/share/dbus-1/services/io.github.HamsterProjekt.Hamster.service ~/.local/share/dbus-1/services/io.github.HamsterProjekt.Hamster.WindowServer.service
    ```
 
-   **Built on your computer.** This needs `flatpak-builder`
-   (`sudo apt install flatpak-builder`) and a clone of this repository; the
-   first build downloads the KDE SDK and the PyQt base application, about
-   2 GB. The Hamster service comes from the `main` branch of
-   [HamsterProjekt/hamster](https://github.com/HamsterProjekt/hamster):
+3. Remove the Flatpak:
 
    ```bash
-   git clone https://github.com/HamsterProjekt/hamster-kde.git ~/projects/hamster-kde
+   flatpak uninstall io.github.HamsterProjekt.HamsterKDE
    ```
 
-   ```bash
-   cd ~/projects/hamster-kde && flatpak/build.sh
-   ```
-
-   `flatpak/build.sh ~/projects/hamster` takes the Hamster service from a
-   local checkout instead. `flatpak/build.sh --bundle` also writes
-   `hamster-kde.flatpak`, which installs on another computer with
-   `flatpak install --user hamster-kde.flatpak`.
-
-3. Start it:
-
-   ```bash
-   flatpak run io.github.HamsterProjekt.HamsterKDE
-   ```
-
-4. For the panel widget, which cannot be inside a Flatpak, open
-   **Tracking Settings** and click **Install** under "Panel widget". Then
-   add "HamsterProjekt Time Tracker" to a panel: right-click the panel and
-   choose "Add Widgets…". After an update of the Flatpak, the same place
-   offers **Update** for the widget.
-
-   From a terminal, the installer in the folder you downloaded the release
-   to does the same:
-
-   ```bash
-   sh install-flatpak-widget.sh
-   ```
-
-   or, in a clone, `scripts/install-flatpak-widget.sh`, which takes the
-   widget from `plasmoid/`. This takes the place of `./install.sh`; use one
-   or the other.
-
-The Flatpak keeps its files in
-`~/.var/app/io.github.HamsterProjekt.HamsterKDE/data/hamster/markdown`, not in
-`~/.local/share/hamster/markdown`. To go on with existing files, choose
-their folder in the tracking settings.
-
-The Flatpak always runs its own Hamster service, even when D-Bus could start
-another one, such as the one of the Hamster Flatpak with the GTK windows
-(`io.github.HamsterProjekt.Hamster`, with its SQLite database). If another
-service is already running when the windows open, they say so above the
-activities, with a button that puts the Flatpak's own service in its place.
-
-To update, download the latest release again and run both `flatpak install`
-and the widget installer, or pull and run `flatpak/build.sh` again. To
-uninstall:
-
-```bash
-sh install-flatpak-widget.sh --uninstall
-```
-
-```bash
-flatpak uninstall io.github.HamsterProjekt.HamsterKDE
-```
-
-More about the Flatpak is in the [README](README.md#flatpak).
+4. Install the package [from the apt repository](#from-the-apt-repository).
+   The Flatpak kept its tracking settings inside
+   `~/.var/app/io.github.HamsterProjekt.HamsterKDE`, so set them again; if
+   your files are in a folder of your own, choose it under "Storage".
 
 ## The widget only
 
@@ -324,7 +339,7 @@ Without a clone, the same widget is `hamster-kde.plasmoid` in the
 "Add Widgets… → Get New Widgets → Install Widget From Local File…".
 
 In the list of widgets it shows the HamsterProjekt icon, which
-`./install.sh` and the Flatpak install. Installed on its own, the widget
+`./install.sh` and the Debian packages install. Installed on its own, the widget
 has no way to bring it along; from a clone, this puts it in place:
 
 ```bash
@@ -372,25 +387,10 @@ folder of the Markdown files) to the new schema. Stop the old service and
 windows, as in Updating, and add "HamsterProjekt Time Tracker" to the panel again:
 the old widget is gone from it.
 
-**As a Flatpak:** build and install the new one and run
-`scripts/install-flatpak-widget.sh`, which removes the old widget and service
-files. The new Flatpak has its own folder, so before you start it, copy the
-files of the old one:
-
-```bash
-mkdir -p ~/.var/app/io.github.HamsterProjekt.HamsterKDE/data
-```
-
-```bash
-cp -a ~/.var/app/org.projecthamster.HamsterKDE/data/hamster ~/.var/app/io.github.HamsterProjekt.HamsterKDE/data/
-```
-
-If you had chosen another folder in the tracking settings, choose it again.
-When everything is there, remove the old Flatpak:
-
-```bash
-flatpak uninstall org.projecthamster.HamsterKDE
-```
+**From the Flatpak `org.projecthamster.HamsterKDE`:** its files are in
+`~/.var/app/org.projecthamster.HamsterKDE/data/hamster`; copy them as in
+[Moving from the Flatpak](#moving-from-the-flatpak), with that folder, then
+`flatpak uninstall org.projecthamster.HamsterKDE`.
 
 ## When something does not work
 

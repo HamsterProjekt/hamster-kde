@@ -1,0 +1,118 @@
+# Builds the Debian packages hamsterprojekt-kde and
+# hamsterprojekt-plasma-widget (debian/build.sh), installs them on Ubuntu
+# 26.04 with hamsterprojekt-service built from the main branch of
+# HamsterProjekt/hamster, and checks that D-Bus starts the service with the
+# Markdown storage. Every merge to main also publishes the packages (and the
+# widget as hamster-kde.plasmoid) as a release, which HamsterProjekt's apt
+# repository (https://hamsterprojekt.github.io/apt) takes in.
+name: Debian package
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deb-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RELEASE: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+
+# Read-only by default; the jobs that write ask for it themselves.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build the package
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - name: Prepare repo
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - name: Get Hamster
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          repository: HamsterProjekt/hamster
+          path: hamster
+      - name: Install the build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends build-essential dpkg-dev debhelper dh-python python3 gettext intltool itstool zip
+      - name: Set the version
+        id: version
+        run: |
+          if [ "$RELEASE" = true ]; then
+              version="$(date -u +%Y.%m.%d).${{ github.run_number }}"
+          else
+              version="$(date -u +%Y.%m.%d)~ci.${{ github.run_number }}"
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+      - name: Build
+        run: |
+          debian/build.sh --version "${{ steps.version.outputs.version }}" --out dist
+          hamster/debian/build.sh --version "${{ steps.version.outputs.version }}" --out hamster-dist
+          scripts/package-plasmoid.sh dist/hamster-kde.plasmoid "${{ steps.version.outputs.version }}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: hamster-kde-deb
+          path: dist/*
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: hamster-service-deb
+          path: hamster-dist/hamsterprojekt-service_*.deb
+
+  install:
+    name: Install on Ubuntu 26.04
+    needs: build
+    runs-on: ubuntu-24.04
+    container: ubuntu:26.04
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Install them
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y ./dist/*.deb dbus libglib2.0-bin
+          test -f /usr/share/plasma/plasmoids/io.github.HamsterProjekt.plasmoid/metadata.json
+          test -e /usr/lib/hamsterprojekt-kde/plasmoid/metadata.json
+      - name: Start the service through D-Bus
+        run: |
+          export HOME="$RUNNER_TEMP/home"
+          dbus-run-session -- gdbus call --session --dest io.github.HamsterProjekt.Hamster \
+              --object-path /io/github/HamsterProjekt/Hamster \
+              --method io.github.HamsterProjekt.Hamster.GetStorage | tee storage.txt
+          grep -q markdown storage.txt
+
+  release:
+    name: Publish a release
+    needs: [build, install]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      version: ${{ needs.build.outputs.version }}
+      APT_DISPATCH_TOKEN: ${{ secrets.APT_DISPATCH_TOKEN }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333  # v8.0.2
+        with:
+          name: hamster-kde-deb
+          path: dist
+      - name: Publish a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "v$version" dist/* \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "Hamster for KDE $version" \
+            --notes "Debian packages of Hamster for KDE, built from $GITHUB_SHA. Install it from HamsterProjekt's apt repository, which keeps it up to date: see https://hamsterprojekt.github.io/#install"
+      - name: Update the apt repository
+        if: env.APT_DISPATCH_TOKEN != ''
+        env:
+          GH_TOKEN: ${{ secrets.APT_DISPATCH_TOKEN }}
+        run: gh workflow run pages.yml --repo HamsterProjekt/hamsterprojekt.github.io

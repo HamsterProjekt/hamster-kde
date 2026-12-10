@@ -8,6 +8,7 @@ Icon=io.github.HamsterProjekt.HamsterKDE
 Categories=Office;ProjectManagement;Qt;KDE;
 Keywords=time;tracking;timesheet;activity;
 StartupNotify=true
+StartupWMClass=hamster-kde
 Actions=add;prefs;
 
 [Desktop Action add]
